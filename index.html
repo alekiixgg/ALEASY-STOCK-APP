@@ -538,7 +538,8 @@ async function salirDeTienda() {
   const uidYo = sesion.uid;
   const esDueno = esDuenoDeTienda();
   const otros = Object.keys(miembrosTienda || {}).filter(k => k !== uidYo);
-  if (esDueno && otros.length) return toast('Eres el dueño y aún hay miembros. Pásale el rol de dueño a alguien antes de salir.', 'error');
+  const esDuenoReal = !!(miembrosTienda && miembrosTienda[uidYo] && miembrosTienda[uidYo].rol === 'dueno');
+  if (esDueno && esDuenoReal && otros.length) return toast('Eres el dueño y aún hay miembros. Pásale el rol de dueño a alguien antes de salir.', 'error');
   try {
     await conTimeout(fb.remove(fb.ref(fb.db, 'tiendas/' + codigoTienda + '/miembros/' + uidYo)), 12000);
     await conTimeout(fb.remove(fb.ref(fb.db, 'solicitudes/' + codigoTienda + '/' + uidYo)), 12000);
@@ -603,7 +604,7 @@ function pintarMiembros() {
   const dueno = esDuenoDeTienda();
   let selector = '';
   const claves = Object.keys(misTiendas || {});
-  if (claves.length > 1) {
+  if (claves.length > 0) {
     selector = '<p class="mini" style="margin:0 0 6px"><b>🏪 Mis tiendas</b></p>' +
       claves.map(k => {
         const t = misTiendas[k] || {};
