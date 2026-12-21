@@ -240,7 +240,7 @@ function cargar() {
   return { productos: [], ventas: [] };
 }
 function guardar() {
-  if (modoServidor && sesion && !esVistaPrestada()) { clearTimeout(tSync); tSync = setTimeout(sincronizar, 350); }
+  if (modoServidor && sesion) { clearTimeout(tSync); tSync = setTimeout(sincronizar, 350); }
 }
 
 /* ===== Firebase ===== */
