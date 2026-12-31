@@ -55,6 +55,7 @@ input:focus,select:focus{border-color:#7c3aed;box-shadow:0 0 0 3px rgba(124,58,2
 .miembro-info{flex:1;display:flex;flex-direction:column;gap:1px;font-size:13px}
 .miembro-acc{display:flex;gap:6px;flex:none}
 .btn-mini{font-size:11px;font-weight:700;border:1px solid #ddd6ee;background:#fff;color:#4b3f6b;border-radius:8px;padding:6px 8px;cursor:pointer}
+.btn-mini-on{background:#dcfce7;border-color:#16a34a;color:#166534;}
 .btn-mini-rojo{color:#b42318;border-color:#f3c7c2;background:#fff5f4}
 .logo-fila{display:flex;gap:10px;align-items:center;margin-bottom:10px}
 .logo-prev{width:64px;height:64px;border:1px dashed #d8cff0;border-radius:12px;display:flex;align-items:center;justify-content:center;background:#faf8ff;overflow:hidden;flex:none;font-size:10px;color:#9a8fb8;text-align:center}
@@ -495,6 +496,37 @@ function esDuenoDeTienda() {
   const m = (miembrosTienda || {})[sesion && sesion.uid];
   return !!(m && m.rol === 'dueno') || rolTienda === 'dueno';
 }
+/* ===== Permisos por miembro ===== */
+const PERMISOS_DEF = { verEstadisticas: false, editarProductos: true, vender: true, cotizar: true, catalogo: true, ajustes: false };
+function miembroActual() {
+  return (miembrosTienda || {})[sesion && sesion.uid] || null;
+}
+function esDuenoReal() {
+  const m = miembroActual();
+  return !!(m && m.rol === 'dueno');
+}
+function permisosDe(uid) {
+  const m = (miembrosTienda || {})[uid] || {};
+  const base = Object.assign({}, PERMISOS_DEF);
+  if (m.rol === 'dueno') { base.verEstadisticas = true; base.editarProductos = true; base.vender = true; base.cotizar = true; base.catalogo = true; base.ajustes = true; return base; }
+  return Object.assign(base, m.permisos || {});
+}
+function tengoPermiso(clave) {
+  if (!sesion) return false;
+  if (esDuenoDeTienda()) return true;
+  return !!permisosDe(sesion.uid)[clave];
+}
+async function cambiarPermisoMiembro(uidMiembro, clave, valor) {
+  if (!fb || !codigoTienda || !sesion) return;
+  if (!esDuenoDeTienda()) return toast('Solo el dueño puede cambiar permisos', 'error');
+  const m = (miembrosTienda || {})[uidMiembro];
+  if (!m) return toast('Ese miembro ya no existe', 'error');
+  if (m.rol === 'dueno') return toast('El dueño siempre tiene todos los permisos', 'error');
+  try {
+    await conTimeout(fb.update(fb.ref(fb.db, 'tiendas/' + codigoTienda + '/miembros/' + uidMiembro + '/permisos'), { [clave]: !!valor }), 12000);
+    toast(valor ? 'Permiso activado ✅' : 'Permiso desactivado', 'ok');
+  } catch (e) { toast('No se pudo cambiar el permiso', 'error'); }
+}
 function miembrosOrdenados() {
   const ms = Object.keys(miembrosTienda || {}).map(k => Object.assign({ uid: k }, miembrosTienda[k]));
   return ms.sort((a, b) => (a.rol === 'dueno' ? 0 : 1) - (b.rol === 'dueno' ? 0 : 1));
@@ -624,7 +656,8 @@ function pintarMiembros() {
         '<div class="miembro-info"><b>' + esc(m.nombre || 'Miembro') + (esYo ? ' (tú)' : '') + '</b>' +
         '<span class="mini">' + (esDueno ? '👑 Dueño' : '👤 Miembro') + (m.email ? ' · ' + esc(m.email) : '') + '</span></div>' +
         (dueno && !esDueno ? '<div class="miembro-acc">' +
-          '<button type="button" class="btn-mini" data-rol="' + esc(m.uid) + '">' + (esDueno ? '' : 'Hacer dueño') + '</button>' +
+          '<button type="button" class="btn-mini' + (permisosDe(m.uid).verEstadisticas ? ' btn-mini-on' : '') + '" data-perm-est="' + esc(m.uid) + '">' + (permisosDe(m.uid).verEstadisticas ? '👁️ Ve estadísticas' : '🚫 Sin estadísticas') + '</button>' +
+          '<button type="button" class="btn-mini" data-rol="' + esc(m.uid) + '">Hacer dueño</button>' +
           '<button type="button" class="btn-mini btn-mini-rojo" data-quitar="' + esc(m.uid) + '">Quitar</button>' +
         '</div>' : '') +
       '</div>';
@@ -647,6 +680,10 @@ function pintarMiembros() {
     }
   }
   cont.querySelectorAll('[data-cambiar-tienda]').forEach(b => b.onclick = () => cambiarDeTienda(b.dataset.cambiarTienda));
+  cont.querySelectorAll('[data-perm-est]').forEach(b => b.onclick = () => {
+    const uid = b.dataset.permEst;
+    cambiarPermisoMiembro(uid, 'verEstadisticas', !permisosDe(uid).verEstadisticas);
+  });
   cont.querySelectorAll('[data-rol]').forEach(b => b.onclick = () => cambiarRolMiembro(b.dataset.rol, 'dueno'));
   cont.querySelectorAll('[data-quitar]').forEach(b => b.onclick = () => {
     const m = (miembrosTienda || {})[b.dataset.quitar];
@@ -839,6 +876,7 @@ function renderInventario() {
 }
 
 function abrirFormProducto(id) {
+  if (!tengoPermiso('editarProductos')) return toast('No tienes permiso para editar productos', 'error');
   const p = id ? prodPorId(id) : null;
   fotoTemp = p && p.foto ? p.foto : '';
   const prev = fotoTemp ? '<img src="' + fotoTemp + '" alt="foto">' : '📷<br><span class="mini">Agregar foto</span>';
@@ -1022,6 +1060,7 @@ function abrirFormProducto(id) {
 }
 
 function eliminarProducto(id) {
+  if (!tengoPermiso('editarProductos')) return toast('No tienes permiso para eliminar productos', 'error');
   const p = prodPorId(id);
   if (!p) return;
   confirmar('Se eliminará el modelo ' + p.codigo + ' - ' + p.nombre + '. Las ventas ya registradas no se borran.', () => {
@@ -1093,6 +1132,7 @@ function pintarVarVenta() {
 }
 
 function registrarVenta() {
+  if (!tengoPermiso('vender')) return toast('No tienes permiso para vender', 'error');
   if (!carrito.length) return;
   for (const c of carrito) {
     const p = prodPorId(c.id);
@@ -1128,6 +1168,7 @@ function registrarVenta() {
 }
 
 function anularVenta(id) {
+  if (!tengoPermiso('vender')) return toast('No tienes permiso para anular ventas', 'error');
   const v = state.ventas.find(x => x.id === id);
   if (!v) return;
   confirmar('Se anulará la venta de ' + money(v.total) + ' y se devolverá la cantidad al almacén.', () => {
@@ -1152,6 +1193,10 @@ function anularVenta(id) {
 
 /* ===== Resumen ===== */
 function renderResumen() {
+  if (!tengoPermiso('verEstadisticas')) {
+    return '<div class="card"><h3 style="margin:0 0 8px;font-size:15px">🔒 Estadísticas privadas</h3>' +
+      '<p class="mini" style="margin:0">Solo el dueño (o quien él autorice) puede ver el valor del inventario y las ganancias.</p></div>';
+  }
   const hoy = new Date().toDateString();
   let valCosto = 0, valVenta = 0, unidades = 0;
   state.productos.forEach(p => { valCosto += p.costo * p.stock; valVenta += p.precio * p.stock; unidades += p.stock; });
@@ -1228,7 +1273,7 @@ function renderAjustes() {
     '<select id="selMoneda">' + MONEDAS.map(m => '<option value="' + m.cod + '"' + (m.cod === mon.cod ? ' selected' : '') + '>' + esc(m.nombre + ' (' + m.simbolo + ') · ' + m.pais) + '</option>').join('') + '</select>' +
     '<p class="mini" style="margin:8px 0 0">Los precios ya guardados no se convierten: solo cambia el símbolo que se muestra.</p>' +
   '</div>' +
-  '<div class="card">' +
+  (esDuenoDeTienda() ? '<div class="card">' +
     '<h3 style="margin:0 0 8px;font-size:15px">🏷️ Mi empresa</h3>' +
     '<p class="mini" style="margin:0 0 8px">Estos datos salen en tus cotizaciones impresas.</p>' +
     '<label class="lbl" style="margin-top:0">Nombre de la empresa</label>' +
@@ -1243,7 +1288,7 @@ function renderAjustes() {
       '<button type="button" class="btn btn-gris ajuste-btn" id="btnLogoQuitar" style="margin-bottom:0">Quitar logo</button></div>' +
     '</div>' +
     '<button type="button" class="btn btn-primario ajuste-btn" id="btnGuardarEmpresa">💾 Guardar datos de empresa</button>' +
-  '</div>' +
+  '</div>' : '') +
   '<div class="card">' +
     '<h3 style="margin:0 0 8px;font-size:15px">💾 Respaldo de datos</h3>' +
     '<button type="button" class="btn btn-gris ajuste-btn" id="btnExportar">⬇️ Exportar datos (JSON)</button>' +
@@ -1267,6 +1312,7 @@ function renderAjustes() {
 }
 
 function guardarEmpresa() {
+  if (!esDuenoDeTienda()) return toast('Solo el dueño puede editar los datos de la empresa', 'error');
   const emp = document.getElementById('inpEmpresa');
   const inf = document.getElementById('inpEmpresaInfo');
   if (!state.ajustes) state.ajustes = {};
@@ -1277,6 +1323,7 @@ function guardarEmpresa() {
   render();
 }
 function subirLogo(file) {
+  if (!esDuenoDeTienda()) return toast('Solo el dueño puede cambiar el logo', 'error');
   if (!file) return;
   if (!/^image\//.test(file.type)) return toast('Elige una imagen (PNG o JPG)', 'error');
   const fr = new FileReader();
@@ -1301,6 +1348,7 @@ function subirLogo(file) {
   fr.readAsDataURL(file);
 }
 function quitarLogo() {
+  if (!esDuenoDeTienda()) return toast('Solo el dueño puede quitar el logo', 'error');
   if (!state.ajustes) state.ajustes = {};
   state.ajustes.logo = '';
   guardar();
@@ -1445,6 +1493,7 @@ function pintarVarCot() {
 }
 
 function guardarCotizacion() {
+  if (!tengoPermiso('cotizar')) return toast('No tienes permiso para cotizar', 'error');
   if (!cotItems.length) return toast('Agrega al menos un producto', 'error');
   const cliente = (document.getElementById('cotCliente').value || '').trim();
   if (!cliente) return toast('Escribe el nombre del cliente', 'error');
@@ -1540,6 +1589,7 @@ function renderCatalogo() {
   return html;
 }
 function generarLinkCatalogo() {
+  if (!tengoPermiso('catalogo')) return toast('No tienes permiso para el catálogo', 'error');
   const datos = state.productos.map(p => ({
     n: p.nombre, c: p.codigo, pr: p.precio, f: p.foto || '', s: stockTotalDe(p) > 0 ? 1 : 0,
     v: tieneStockVar(p) ? p.stockVar.map(x => ({ e: etiquetaVar(x), s: Number(x.stock) || 0 })) : [],
@@ -1600,7 +1650,13 @@ function render() {
   if (!sesion) { renderAuth(); return; }
   const nav = document.querySelector('.tabs');
   if (nav) nav.style.display = 'flex';
-  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('activo', b.dataset.tab === tab));
+  const puedeEst = tengoPermiso('verEstadisticas');
+  const permitidoTab = { inventario: true, ventas: tengoPermiso('vender'), cotizaciones: tengoPermiso('cotizar'), catalogo: tengoPermiso('catalogo'), resumen: puedeEst, ajustes: true };
+  document.querySelectorAll('.tab').forEach(b => {
+    b.style.display = permitidoTab[b.dataset.tab] === false ? 'none' : '';
+    b.classList.toggle('activo', b.dataset.tab === tab);
+  });
+  if (permitidoTab[tab] === false) tab = 'inventario';
   fab.classList.toggle('visible', tab === 'inventario');
   if (tab === 'inventario') view.innerHTML = renderInventario();
   else if (tab === 'ventas') view.innerHTML = renderVentas();
