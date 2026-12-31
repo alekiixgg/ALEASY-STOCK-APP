@@ -16,7 +16,7 @@
 <meta name="theme-color" content="#7c3aed">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;padding:0}
+html,body{margin:0;padding:0;max-width:100%;overflow-x:hidden}
 body{font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;background:#f4f2f8;color:#222;padding-bottom:80px}
 header{position:sticky;top:0;z-index:20;background:linear-gradient(135deg,#7c3aed,#a855f7);color:#fff;padding:14px 16px;padding-top:calc(14px + env(safe-area-inset-top));box-shadow:0 2px 10px rgba(124,58,237,.3)}
 header h1{margin:0 auto;font-size:18px;display:flex;align-items:center;gap:8px;max-width:560px}
@@ -52,10 +52,20 @@ input:focus,select:focus{border-color:#7c3aed;box-shadow:0 0 0 3px rgba(124,58,2
 .var-nom{flex:1;font-size:12.5px;font-weight:600;color:#3d3550}
 .var-row input{width:78px;text-align:center;padding:6px 4px;border:1px solid #ddd6ee;border-radius:8px;font-size:13px}
 .var-tot{font-size:12px;color:#55506a;margin-top:6px}
-.miembro{display:flex;align-items:center;gap:8px;background:#faf8ff;border:1px solid #e8e2f7;border-radius:10px;padding:8px 10px;margin-bottom:6px}
-.miembro-info{flex:1;display:flex;flex-direction:column;gap:1px;font-size:13px}
-.miembro-acc{display:flex;gap:6px;flex:none}
-.btn-mini{font-size:11px;font-weight:700;border:1px solid #ddd6ee;background:#fff;color:#4b3f6b;border-radius:8px;padding:6px 8px;cursor:pointer}
+.miembro{display:flex;align-items:center;gap:8px;background:#faf8ff;border:1px solid #e8e2f7;border-radius:10px;padding:8px 10px;margin-bottom:6px;flex-wrap:wrap;max-width:100%}
+.miembro-info{flex:1 1 140px;min-width:0;display:flex;flex-direction:column;gap:1px;font-size:13px;overflow-wrap:anywhere}
+.miembro-acc{display:flex;gap:6px;flex:none;flex-wrap:wrap;max-width:100%}
+.btn-mini{font-size:11px;font-weight:700;border:1px solid #ddd6ee;background:#fff;color:#4b3f6b;border-radius:8px;padding:6px 8px;cursor:pointer;max-width:100%;white-space:normal;line-height:1.2}
+@media (max-width:520px){
+  .miembro-acc{width:100%;justify-content:flex-start}
+  .miembro-acc .btn-mini{flex:1 1 auto;text-align:center}
+  .codigo{font-size:22px;letter-spacing:4px}
+  .card{padding:12px}
+  main{padding-left:10px;padding-right:10px}
+}
+
+
+
 .descuento{color:#15803d;font-weight:600}
 .pagos{display:flex;gap:8px;margin:4px 0 12px}
 .pago-btn{flex:1;padding:10px 6px;border:1.5px solid #d9d5e6;background:#fff;border-radius:12px;font-size:13px;font-weight:600;color:#4b4664;cursor:pointer;transition:all .15s}
@@ -661,9 +671,9 @@ function pintarMiembros() {
         '<div class="miembro-info"><b>' + esc(m.nombre || 'Miembro') + (esYo ? ' (tú)' : '') + '</b>' +
         '<span class="mini">' + (esDueno ? '👑 Dueño' : '👤 Miembro') + (m.email ? ' · ' + esc(m.email) : '') + '</span></div>' +
         (dueno && !esDueno ? '<div class="miembro-acc">' +
-          '<button type="button" class="btn-mini' + (permisosDe(m.uid).verEstadisticas ? ' btn-mini-on' : '') + '" data-perm-est="' + esc(m.uid) + '">' + (permisosDe(m.uid).verEstadisticas ? '👁️ Ve estadísticas' : '🚫 Sin estadísticas') + '</button>' +
-          '<button type="button" class="btn-mini" data-rol="' + esc(m.uid) + '">Hacer dueño</button>' +
-          '<button type="button" class="btn-mini btn-mini-rojo" data-quitar="' + esc(m.uid) + '">Quitar</button>' +
+          '<button type="button" class="btn-mini' + (permisosDe(m.uid).verEstadisticas ? ' btn-mini-on' : '') + '" data-perm-est="' + esc(m.uid) + '">' + (permisosDe(m.uid).verEstadisticas ? '👁️ Estadísticas' : '🚫 Sin estadísticas') + '</button>' +
+          '<button type="button" class="btn-mini" data-rol="' + esc(m.uid) + '">👑 Hacer dueño</button>' +
+          '<button type="button" class="btn-mini btn-mini-rojo" data-quitar="' + esc(m.uid) + '">🗑️ Quitar</button>' +
         '</div>' : '') +
       '</div>';
     }).join('') : '<p class="mini" style="margin:0">Solo tú por ahora.</p>');
