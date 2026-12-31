@@ -38,9 +38,10 @@ input:focus,select:focus{border-color:#7c3aed;box-shadow:0 0 0 3px rgba(124,58,2
 .thumb img{width:100%;height:100%;object-fit:cover}
 .pinfo{flex:1;min-width:0}
 .pcod{font-size:11px;font-weight:700;color:#7c3aed;letter-spacing:.5px}
-.pnom{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pnom{font-size:15px;font-weight:600;line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word}
 .pcat{font-size:12px;color:#8a8699}
-.pprecios .venta{font-weight:700;color:#111}
+.pprecios{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px;margin-top:2px}
+.pprecios .venta{font-weight:700;color:#111;background:none;border-radius:0;padding:0;margin:0;box-shadow:none;font-size:15px}
 .pprecios .costo{font-size:12px;color:#8a8699}
 .pstock{font-size:12px;color:#444;margin-top:2px}
 .badge{font-size:10px;font-weight:700;padding:2px 6px;border-radius:6px;margin-left:4px}
