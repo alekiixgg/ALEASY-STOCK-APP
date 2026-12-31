@@ -56,6 +56,10 @@ input:focus,select:focus{border-color:#7c3aed;box-shadow:0 0 0 3px rgba(124,58,2
 .miembro-info{flex:1;display:flex;flex-direction:column;gap:1px;font-size:13px}
 .miembro-acc{display:flex;gap:6px;flex:none}
 .btn-mini{font-size:11px;font-weight:700;border:1px solid #ddd6ee;background:#fff;color:#4b3f6b;border-radius:8px;padding:6px 8px;cursor:pointer}
+.descuento{color:#15803d;font-weight:600}
+.pagos{display:flex;gap:8px;margin:4px 0 12px}
+.pago-btn{flex:1;padding:10px 6px;border:1.5px solid #d9d5e6;background:#fff;border-radius:12px;font-size:13px;font-weight:600;color:#4b4664;cursor:pointer;transition:all .15s}
+.pago-btn.activo{background:#7c3aed;border-color:#7c3aed;color:#fff;box-shadow:0 2px 8px rgba(124,58,237,.3)}
 .btn-mini-on{background:#dcfce7;border-color:#16a34a;color:#166534;}
 .btn-mini-rojo{color:#b42318;border-color:#f3c7c2;background:#fff5f4}
 .logo-fila{display:flex;gap:10px;align-items:center;margin-bottom:10px}
@@ -696,6 +700,22 @@ let state = cargar();
 let tab = 'inventario';
 let busqueda = '';
 let carrito = [];
+const DESCUENTO_UNIDADES = 12;  // a partir de esta cantidad aplica el descuento por mayor
+const DESCUENTO_MONTO = 2.50;    // descuento por unidad cuando la compra es de 12 unidades o más
+function precioConDescuento(precioBase, cantidad) {
+  const base = Number(precioBase);
+  const cant = Number(cantidad);
+  if (cant >= DESCUENTO_UNIDADES) return Math.max(0, base - DESCUENTO_MONTO);
+  return base;
+}
+const METODOS_PAGO = [
+  { id: 'efectivo', nombre: 'Efectivo', ico: '💵' },
+  { id: 'yape', nombre: 'Yape', ico: '📱' },
+  { id: 'plim', nombre: 'Plim', ico: '📲' }
+];
+let metodoPago = 'efectivo';
+function nombreMetodo(id) { const m = METODOS_PAGO.find(x => x.id === id); return m ? m.nombre : 'Efectivo'; }
+function icoMetodo(id) { const m = METODOS_PAGO.find(x => x.id === id); return m ? m.ico : '💵'; }
 let fotoTemp = '';
 let cotItems = [];
 let filtroCat = { color: '', talla: '', pres: '' };
@@ -798,7 +818,11 @@ function todosValores(campo) {
   return listaUnica(out).sort((a, b) => a.localeCompare(b, 'es'));
 }
 function totalCarrito() {
-  return carrito.reduce((s, c) => { const p = prodPorId(c.id); return s + (p ? p.precio * c.cantidad : 0); }, 0);
+  return carrito.reduce((s, c) => {
+    const p = prodPorId(c.id);
+    if (!p) return s;
+    return s + precioConDescuento(p.precio, c.cantidad) * c.cantidad;
+  }, 0);
 }
 
 /* ===== Fotos ===== */
@@ -1096,12 +1120,17 @@ function renderVentas() {
       const p = prodPorId(c.id);
       if (!p) return;
       html += '<div class="cline">' +
-        '<div><b>' + esc(p.nombre) + esc(etiquetaItem(c)) + '</b><div class="mini">' + esc(p.codigo) + ' · ' + c.cantidad + ' × ' + money(p.precio) + '</div></div>' +
-        '<div class="cright"><b>' + money(p.precio * c.cantidad) + '</b>' +
+        '<div><b>' + esc(p.nombre) + esc(etiquetaItem(c)) + '</b><div class="mini">' + esc(p.codigo) + ' · ' + c.cantidad + ' × ' + money(precioConDescuento(p.precio, c.cantidad)) +
+          (c.cantidad >= DESCUENTO_UNIDADES ? ' <span class="descuento">(-' + money(DESCUENTO_MONTO) + ' por u. desde ' + DESCUENTO_UNIDADES + ' u.)</span>' : '') + '</div></div>' +
+        '<div class="cright"><b>' + money(precioConDescuento(p.precio, c.cantidad) * c.cantidad) + '</b>' +
         '<button type="button" class="ico" data-quitar="' + i + '">✕</button></div>' +
       '</div>';
     });
     html += '</div><div class="total"><span>Total</span><b>' + money(totalCarrito()) + '</b></div>' +
+      '<label class="lbl">💳 Método de pago</label>' +
+      '<div class="pagos" id="pagosVenta">' +
+        METODOS_PAGO.map(m => '<button type="button" class="pago-btn' + (metodoPago === m.id ? ' activo' : '') + '" data-pago="' + m.id + '">' + m.ico + ' ' + m.nombre + '</button>').join('') +
+      '</div>' +
       '<button type="button" class="btn btn-exito btn-bloque" id="btnRegistrar">✅ Registrar venta</button>';
   }
   html += '</div>';
@@ -1113,7 +1142,7 @@ function renderVentas() {
       const items = v.items.map(it => '<li>' + esc(it.codigo) + ' · ' + esc(it.nombre) + esc(etiquetaItem(it)) + ' — ' + it.cantidad + ' × ' + money(it.precio) + '</li>').join('');
       html += '<div class="venta">' +
         '<div class="vfila"><div><b class="vtotal">' + money(v.total) + '</b>' +
-        '<div class="mini">' + fechaHora(v.fecha) + (new Date(v.fecha).toDateString() === hoy ? ' · Hoy' : '') + '</div></div>' +
+        '<div class="mini">' + fechaHora(v.fecha) + (new Date(v.fecha).toDateString() === hoy ? ' · Hoy' : '') + ' · ' + icoMetodo(v.metodoPago) + ' ' + nombreMetodo(v.metodoPago) + '</div></div>' +
         '<button type="button" class="btn btn-gris btn-chico" data-anular="' + v.id + '">Anular</button></div>' +
         '<details><summary>Ver detalle (' + v.items.length + ')</summary><ul class="vitems">' + items + '</ul></details>' +
       '</div>';
@@ -1143,7 +1172,7 @@ function registrarVenta() {
   }
   const items = carrito.map(c => {
     const p = prodPorId(c.id);
-    const it = { id: p.id, codigo: p.codigo, nombre: p.nombre, precio: p.precio, cantidad: c.cantidad };
+    const it = { id: p.id, codigo: p.codigo, nombre: p.nombre, precio: precioConDescuento(p.precio, c.cantidad), cantidad: c.cantidad };
     if (c.variante) it.variante = c.variante;
     return it;
   });
@@ -1158,7 +1187,7 @@ function registrarVenta() {
       p.stock = Math.max(0, (Number(p.stock) || 0) - it.cantidad);
     }
   });
-  const venta = { id: uid(), fecha: Date.now(), total: items.reduce((s, it) => s + it.precio * it.cantidad, 0), items };
+  const venta = { id: uid(), fecha: Date.now(), total: items.reduce((s, it) => s + it.precio * it.cantidad, 0), items, metodoPago: metodoPago };
   state.ventas.push(venta);
   carrito = [];
   guardar();
@@ -1220,6 +1249,26 @@ function renderResumen() {
     '<div class="stat"><div class="s-val">' + unidades + '</div><div class="s-lbl">Unidades en almacén</div></div>' +
     '<div class="stat"><div class="s-val" style="color:' + (bajos.length ? '#b45309' : '#16a34a') + '">' + bajos.length + '</div><div class="s-lbl">Modelos con stock bajo</div></div>' +
   '</div>';
+
+  // Desglose por método de pago (hoy)
+  const porMetodo = {};
+  METODOS_PAGO.forEach(m => porMetodo[m.id] = { total: 0, n: 0 });
+  ventasHoy.forEach(v => {
+    const k = porMetodo[v.metodoPago] ? v.metodoPago : 'efectivo';
+    porMetodo[k].total += v.total;
+    porMetodo[k].n += 1;
+  });
+  html += '<div class="card"><h3 style="margin:0 0 8px;font-size:14px">💳 Ventas de hoy por método de pago</h3>';
+  METODOS_PAGO.forEach(m => {
+    const d = porMetodo[m.id];
+    html += '<div class="alerta-item"><div><b>' + m.ico + ' ' + m.nombre + '</b>' +
+      '<div class="mini">' + d.n + ' venta' + (d.n === 1 ? '' : 's') + '</div></div>' +
+      '<b style="font-size:15px">' + money(d.total) + '</b></div>';
+  });
+  html += '<div class="alerta-item" style="border-top:1.5px dashed #d9d5e6;margin-top:6px;padding-top:10px">' +
+    '<div><b>🧮 Total de todos los métodos</b><div class="mini">' + ventasHoy.length + ' venta' + (ventasHoy.length === 1 ? '' : 's') + ' hoy</div></div>' +
+    '<b style="font-size:16px;color:#16a34a">' + money(totalHoy) + '</b></div>';
+  html += '</div>';
 
   // Gráfico últimos 7 días
   const dias = [];
@@ -1709,6 +1758,10 @@ function enlazar() {
     render();
   };
   view.querySelectorAll('[data-quitar]').forEach(b => b.onclick = () => { carrito.splice(Number(b.dataset.quitar), 1); render(); });
+  view.querySelectorAll('[data-pago]').forEach(b => b.onclick = () => {
+    metodoPago = b.dataset.pago;
+    render();
+  });
   const btnRegistrar = document.getElementById('btnRegistrar');
   if (btnRegistrar) btnRegistrar.onclick = registrarVenta;
   view.querySelectorAll('[data-anular]').forEach(b => b.onclick = () => anularVenta(b.dataset.anular));
