@@ -86,6 +86,7 @@ input:focus,select:focus{border-color:#7c3aed;box-shadow:0 0 0 3px rgba(124,58,2
 .vacio-ico{font-size:44px;margin-bottom:8px}
 .mini{font-size:12px;color:#8a8699}
 .card{background:#fff;border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.credito{text-align:center;font-size:11px;color:#a29db3;padding:18px 0 26px}
 .lbl{display:block;font-size:12px;font-weight:600;color:#55506a;margin:10px 0 4px}
 .fila{display:flex;gap:10px;align-items:flex-end}
 .fila2{display:flex;gap:10px}
@@ -98,6 +99,15 @@ input:focus,select:focus{border-color:#7c3aed;box-shadow:0 0 0 3px rgba(124,58,2
 .btn-chico{padding:8px 12px;font-size:12px;border-radius:10px}
 .btn-bloque{width:100%;margin-top:10px}
 .ajuste-btn{width:100%;text-align:left;margin-bottom:10px;padding:14px;font-size:14px}
+.sec-desplegable{padding:0!important;overflow:hidden}
+.sec-desplegable>summary{list-style:none;cursor:pointer;padding:14px;font-size:15px;font-weight:700;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.sec-desplegable>summary::-webkit-details-marker{display:none}
+.sec-desplegable>summary::after{content:'▾';font-size:13px;color:#9a8fb8;transition:transform .15s}
+.sec-desplegable[open]>summary::after{transform:rotate(180deg)}
+.sec-desplegable[open]>summary{border-bottom:1px solid #f0ecfa}
+.sec-desplegable>*:not(summary){padding-left:14px;padding-right:14px}
+.sec-desplegable>*:last-child{padding-bottom:14px}
+.sec-desplegable>*:first-of-type{padding-top:12px}
 .sec{font-size:15px;margin:16px 4px 8px;color:#3b3552}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100;display:none;align-items:flex-end;justify-content:center}
 .modal.abierto{display:flex}
@@ -152,7 +162,6 @@ header h1{margin:0;font-size:18px;display:flex;align-items:center;gap:8px}
 .ojo:active{opacity:1}
 .auth .mini{margin-top:12px;text-align:center}
 .codigo{font-size:26px;letter-spacing:6px;font-weight:800;text-align:center;background:#f4f2f8;border-radius:12px;padding:10px;margin:8px 0}
-.credito{text-align:center;font-size:11px;color:#a29db3;padding:18px 0 26px}
 .chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;-webkit-overflow-scrolling:touch}
 .chip{border:1px solid #ddd6ea;background:#fff;color:#55506a;border-radius:20px;padding:6px 12px;font-size:12px;font-weight:600;white-space:nowrap;cursor:pointer;font-family:inherit}
 .chip.on{background:#7c3aed;border-color:#7c3aed;color:#fff}
@@ -186,8 +195,9 @@ header h1{margin:0;font-size:18px;display:flex;align-items:center;gap:8px}
 <nav class="tabs">
 <button class="tab activo" data-tab="inventario"><span class="ti">📦</span>Inventario</button>
 <button class="tab" data-tab="ventas"><span class="ti">🛒</span>Ventas</button>
-<button class="tab" data-tab="cotizaciones"><span class="ti">🧾</span>Cotizar</button>
+<button class="tab" data-tab="documentos"><span class="ti">📄</span>Documentos</button>
 <button class="tab" data-tab="catalogo"><span class="ti">🛍️</span>Catálogo</button>
+<button class="tab" data-tab="cupones"><span class="ti">🎟️</span>Cupones</button>
 <button class="tab" data-tab="resumen"><span class="ti">📊</span>Resumen</button>
 <button class="tab" data-tab="ajustes"><span class="ti">⚙️</span>Ajustes</button>
 </nav>
@@ -241,6 +251,9 @@ function money(n) {
 }
 function fechaHora(ts) {
   return new Date(ts).toLocaleString('es-PE', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+function fechaCorta(ts) {
+  return new Date(ts).toLocaleDateString('es-PE', { day: '2-digit', month: 'short', year: 'numeric' });
 }
 function toast(msg, tipo) {
   const t = document.getElementById('toast');
@@ -338,7 +351,7 @@ function codigoAleatorio() {
   return c;
 }
 function datosLimpios() {
-  return { productos: state.productos || [], ventas: state.ventas || [], cots: state.cots || [], ajustes: state.ajustes || {} };
+  return { productos: state.productos || [], ventas: state.ventas || [], cots: state.cots || [], cupones: state.cupones || [], ajustes: state.ajustes || {} };
 }
 async function sincronizar() {
   if (!modoServidor || !sesion || !codigoTienda || !fb) return;
@@ -354,6 +367,7 @@ function aplicarDatosTienda(d) {
     productos: Array.isArray(d.productos) ? d.productos : [],
     ventas: Array.isArray(d.ventas) ? d.ventas : [],
     cots: Array.isArray(d.cots) ? d.cots : [],
+    cupones: Array.isArray(d.cupones) ? d.cupones : [],
     ajustes: d.ajustes || {}
   };
 }
@@ -721,7 +735,8 @@ function precioConDescuento(precioBase, cantidad) {
 const METODOS_PAGO = [
   { id: 'efectivo', nombre: 'Efectivo', ico: '💵' },
   { id: 'yape', nombre: 'Yape', ico: '📱' },
-  { id: 'plim', nombre: 'Plim', ico: '📲' }
+  { id: 'plim', nombre: 'Plim', ico: '📲' },
+  { id: 'transferencia', nombre: 'Transferencia', ico: '🏦' }
 ];
 let metodoPago = 'efectivo';
 function nombreMetodo(id) { const m = METODOS_PAGO.find(x => x.id === id); return m ? m.nombre : 'Efectivo'; }
@@ -731,6 +746,40 @@ let cotItems = [];
 let filtroCat = { color: '', talla: '', pres: '' };
 let catBusq = '';
 let confirmCb = null;
+let cuponSel = null; /* id del cupón aplicado al carrito */
+let cuponDocSel = null; /* id del cupón aplicado al documento */
+let docTipo = 'cotizacion';
+const DOC_TIPOS = [
+  { id: 'cotizacion', nombre: 'Cotización', ico: '🧾', ayuda: 'Presupuesto para el cliente, con fecha de validez.' },
+  { id: 'nota_venta', nombre: 'Nota de venta', ico: '🧮', ayuda: 'Comprobante de una venta hecha, con observaciones.' },
+  { id: 'nota_compra', nombre: 'Nota de compra', ico: '📥', ayuda: 'Registro de lo que compraste al proveedor.' }
+];
+const CUPON_TIPOS = [
+  { id: 'monto', nombre: 'Monto fijo (S/)', ico: '💰' },
+  { id: 'porcentaje', nombre: 'Porcentaje (%)', ico: '📉' }
+];
+function cupones() { if (!Array.isArray(state.cupones)) state.cupones = []; return state.cupones; }
+function cuponPorId(id) { return cupones().find(c => c.id === id) || null; }
+function cuponCodigoNuevo() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let c = '';
+  for (let i = 0; i < 6; i++) c += chars[Math.floor(Math.random() * chars.length)];
+  return c;
+}
+function cuponVencido(c) { return !!(c && c.vence && Date.now() > c.vence); }
+function cuponAgotado(c) { return !!(c && c.limite > 0 && (Number(c.usos) || 0) >= c.limite); }
+function cuponActivo(c) { return !!c && !cuponVencido(c) && !cuponAgotado(c); }
+function cuponDescuento(c, subtotal) {
+  if (!c) return 0;
+  const sub = Number(subtotal) || 0;
+  if (c.tipo === 'porcentaje') return Math.min(sub, sub * (Number(c.valor) || 0) / 100);
+  return Math.min(sub, Number(c.valor) || 0);
+}
+function cuponTexto(c) {
+  if (!c) return '';
+  const v = c.tipo === 'porcentaje' ? (Number(c.valor) || 0) + '%' : money(Number(c.valor) || 0);
+  return c.codigo + ' · ' + v + (c.limite > 0 ? ' · ' + (Number(c.usos) || 0) + '/' + c.limite + ' usos' : ' · sin límite') + (c.vence ? ' · vence ' + fechaCorta(c.vence) : '');
+}
 
 /* ===== Modal ===== */
 const modalEl = document.getElementById('modal');
@@ -827,12 +876,26 @@ function todosValores(campo) {
   state.productos.forEach(p => { variantesDe(p)[campo].forEach(x => out.push(x)); });
   return listaUnica(out).sort((a, b) => a.localeCompare(b, 'es'));
 }
-function totalCarrito() {
+function subtotalCarrito() {
   return carrito.reduce((s, c) => {
     const p = prodPorId(c.id);
     if (!p) return s;
     return s + precioConDescuento(p.precio, c.cantidad) * c.cantidad;
   }, 0);
+}
+function cuponDelCarrito() {
+  if (!cuponSel) return null;
+  const c = cuponPorId(cuponSel);
+  if (!c || !cuponActivo(c)) return null;
+  return c;
+}
+function descuentoCupon() {
+  const c = cuponDelCarrito();
+  if (!c) return 0;
+  return cuponDescuento(c, subtotalCarrito());
+}
+function totalCarrito() {
+  return Math.max(0, subtotalCarrito() - descuentoCupon());
 }
 
 /* ===== Fotos ===== */
@@ -1136,7 +1199,21 @@ function renderVentas() {
         '<button type="button" class="ico" data-quitar="' + i + '">✕</button></div>' +
       '</div>';
     });
-    html += '</div><div class="total"><span>Total</span><b>' + money(totalCarrito()) + '</b></div>' +
+    html += '</div>';
+    const sub = subtotalCarrito();
+    const cup = cuponDelCarrito();
+    const desc = descuentoCupon();
+    const activos = cupones().filter(cuponActivo);
+    html += '<label class="lbl">🎟️ Cupón de descuento</label>' +
+      '<select id="selCupon"><option value="">— Sin cupón —</option>' +
+      activos.map(c => '<option value="' + esc(c.id) + '"' + (cup && cup.id === c.id ? ' selected' : '') + '>' + esc(c.codigo + ' · ' + (c.tipo === 'porcentaje' ? (Number(c.valor) || 0) + '%' : money(Number(c.valor) || 0))) + '</option>').join('') +
+      '</select>';
+    if (cuponSel && !cup) html += '<p class="mini" style="color:#b45309;margin:6px 0 0">El cupón elegido ya no está disponible (venció o se agotó).</p>';
+    html += '<div class="total" style="margin-top:10px"><span>Subtotal</span><b>' + money(sub) + '</b></div>';
+    if (desc > 0) {
+      html += '<div class="total" style="margin-top:2px;color:#16a34a"><span>Descuento ' + esc(cup.codigo) + '</span><b>−' + money(desc) + '</b></div>';
+    }
+    html += '<div class="total"><span>Total</span><b>' + money(totalCarrito()) + '</b></div>' +
       '<label class="lbl">💳 Método de pago</label>' +
       '<div class="pagos" id="pagosVenta">' +
         METODOS_PAGO.map(m => '<button type="button" class="pago-btn' + (metodoPago === m.id ? ' activo' : '') + '" data-pago="' + m.id + '">' + m.ico + ' ' + m.nombre + '</button>').join('') +
@@ -1197,9 +1274,18 @@ function registrarVenta() {
       p.stock = Math.max(0, (Number(p.stock) || 0) - it.cantidad);
     }
   });
-  const venta = { id: uid(), fecha: Date.now(), total: items.reduce((s, it) => s + it.precio * it.cantidad, 0), items, metodoPago: metodoPago };
+  const sub = items.reduce((s, it) => s + it.precio * it.cantidad, 0);
+  const cup = cuponDelCarrito();
+  const desc = cup ? cuponDescuento(cup, sub) : 0;
+  const venta = { id: uid(), fecha: Date.now(), total: Math.max(0, sub - desc), subtotal: sub, items, metodoPago: metodoPago };
+  if (cup && desc > 0) {
+    venta.cupon = cup.codigo;
+    venta.descuento = desc;
+    cup.usos = (Number(cup.usos) || 0) + 1;
+  }
   state.ventas.push(venta);
   carrito = [];
+  cuponSel = null;
   guardar();
   toast('Venta registrada: ' + money(venta.total) + ' ✅', 'ok');
   const bajos = state.productos.filter(p => estadoStock(p) !== 'ok');
@@ -1232,6 +1318,89 @@ function anularVenta(id) {
 }
 
 /* ===== Resumen ===== */
+function renderCupones() {
+  const lista = cupones().slice().sort((a, b) => (b.creado || 0) - (a.creado || 0));
+  let html = '<div class="card">' +
+    '<h3 style="margin:0 0 6px;font-size:15px">🎟️ Cupones de descuento</h3>' +
+    '<p class="mini" style="margin:0 0 8px">Crea cupones con monto fijo o porcentaje, con límite de usos y fecha de vencimiento. Se eligen desde la venta.</p>' +
+    '<button type="button" class="btn btn-primario ajuste-btn" id="btnNuevoCupon" style="margin-bottom:0">➕ Nuevo cupón</button>' +
+  '</div>';
+  if (!lista.length) {
+    html += '<div class="card"><p class="mini" style="margin:0">Todavía no tienes cupones. Crea el primero y empieza a dar descuentos. ✨</p></div>';
+    return html;
+  }
+  html += '<div class="card"><h3 style="margin:0 0 8px;font-size:14px">Tus cupones (' + lista.length + ')</h3>';
+  lista.forEach(c => {
+    const estado = cuponVencido(c) ? '⛔ Vencido' : (cuponAgotado(c) ? '🚫 Agotado' : '✅ Activo');
+    const color = cuponActivo(c) ? '#16a34a' : '#b45309';
+    html += '<div class="alerta-item"><div><b>' + esc(c.codigo) + '</b>' +
+      '<div class="mini">' + esc(cuponTexto(c)) + '</div>' +
+      '<div class="mini" style="color:' + color + ';font-weight:700">' + estado + '</div></div>' +
+      '<div style="display:flex;gap:6px">' +
+        '<button type="button" class="btn btn-gris btn-chico" data-editar-cupon="' + esc(c.id) + '">✏️</button>' +
+        '<button type="button" class="btn btn-gris btn-chico" data-borrar-cupon="' + esc(c.id) + '">🗑️</button>' +
+      '</div></div>';
+  });
+  html += '</div>';
+  return html;
+}
+
+function abrirFormCupon(id) {
+  if (!esDuenoDeTienda()) return toast('Solo el dueño puede crear cupones', 'error');
+  const c = id ? cuponPorId(id) : null;
+  abrirModal(
+    '<h3>' + (c ? 'Editar cupón' : 'Nuevo cupón') + '</h3>' +
+    '<label class="lbl">Código</label>' +
+    '<div class="fila"><div style="flex:1"><input id="cCodigo" type="text" placeholder="Ej: VERANO10" value="' + esc(c ? c.codigo : '') + '"></div>' +
+    '<button type="button" class="btn btn-gris btn-chico" id="cAleatorio">🎲 Aleatorio</button></div>' +
+    '<label class="lbl">Tipo de descuento</label>' +
+    '<select id="cTipo">' + CUPON_TIPOS.map(t => '<option value="' + t.id + '"' + (c && c.tipo === t.id ? ' selected' : '') + '>' + t.ico + ' ' + esc(t.nombre) + '</option>').join('') + '</select>' +
+    '<label class="lbl">Valor</label>' +
+    '<input id="cValor" type="number" inputmode="decimal" min="0" step="0.01" placeholder="Ej: 10" value="' + (c ? c.valor : '') + '">' +
+    '<label class="lbl">Límite de usos (0 = sin límite)</label>' +
+    '<input id="cLimite" type="number" inputmode="numeric" min="0" step="1" placeholder="Ej: 20" value="' + (c ? (c.limite || 0) : 0) + '">' +
+    '<label class="lbl">Vence el (opcional)</label>' +
+    '<input id="cVence" type="date" value="' + (c && c.vence ? new Date(c.vence).toISOString().slice(0, 10) : '') + '">' +
+    '<div class="modal-btns">' +
+      '<button type="button" class="btn btn-gris" id="cCancelar">Cancelar</button>' +
+      '<button type="button" class="btn btn-primario" id="cGuardar">Guardar</button>' +
+    '</div>'
+  );
+  document.getElementById('cAleatorio').onclick = () => { document.getElementById('cCodigo').value = cuponCodigoNuevo(); };
+  document.getElementById('cCancelar').onclick = cerrarModal;
+  document.getElementById('cGuardar').onclick = async () => {
+    const codigo = document.getElementById('cCodigo').value.trim().toUpperCase();
+    const tipo = document.getElementById('cTipo').value;
+    const valor = Number(document.getElementById('cValor').value);
+    const limite = Math.max(0, parseInt(document.getElementById('cLimite').value, 10) || 0);
+    const venceStr = document.getElementById('cVence').value;
+    if (!codigo) return toast('Escribe un código para el cupón', 'error');
+    if (!(valor > 0)) return toast('El valor del descuento debe ser mayor a 0', 'error');
+    if (tipo === 'porcentaje' && valor > 100) return toast('El porcentaje no puede pasar de 100', 'error');
+    const vence = venceStr ? new Date(venceStr + 'T23:59:59').getTime() : 0;
+    const dup = cupones().find(x => x.codigo === codigo && (!c || x.id !== c.id));
+    if (dup) return toast('Ya existe un cupón con ese código', 'error');
+    const nuevo = {
+      id: c ? c.id : uid(),
+      codigo: codigo,
+      tipo: tipo,
+      valor: valor,
+      limite: limite,
+      usos: c ? (Number(c.usos) || 0) : 0,
+      vence: vence,
+      creado: c ? (c.creado || Date.now()) : Date.now()
+    };
+    if (c) {
+      const i = cupones().findIndex(x => x.id === c.id);
+      cupones()[i] = nuevo;
+    } else cupones().push(nuevo);
+    cerrarModal();
+    await guardar();
+    render();
+    toast(c ? 'Cupón actualizado ✅' : 'Cupón creado 🎟️', 'ok');
+  };
+}
+
 function renderResumen() {
   if (!tengoPermiso('verEstadisticas')) {
     return '<div class="card"><h3 style="margin:0 0 8px;font-size:15px">🔒 Estadísticas privadas</h3>' +
@@ -1260,25 +1429,48 @@ function renderResumen() {
     '<div class="stat"><div class="s-val" style="color:' + (bajos.length ? '#b45309' : '#16a34a') + '">' + bajos.length + '</div><div class="s-lbl">Modelos con stock bajo</div></div>' +
   '</div>';
 
-  // Desglose por método de pago (hoy)
-  const porMetodo = {};
-  METODOS_PAGO.forEach(m => porMetodo[m.id] = { total: 0, n: 0 });
-  ventasHoy.forEach(v => {
-    const k = porMetodo[v.metodoPago] ? v.metodoPago : 'efectivo';
-    porMetodo[k].total += v.total;
-    porMetodo[k].n += 1;
-  });
-  html += '<div class="card"><h3 style="margin:0 0 8px;font-size:14px">💳 Ventas de hoy por método de pago</h3>';
-  METODOS_PAGO.forEach(m => {
-    const d = porMetodo[m.id];
-    html += '<div class="alerta-item"><div><b>' + m.ico + ' ' + m.nombre + '</b>' +
-      '<div class="mini">' + d.n + ' venta' + (d.n === 1 ? '' : 's') + '</div></div>' +
-      '<b style="font-size:15px">' + money(d.total) + '</b></div>';
-  });
-  html += '<div class="alerta-item" style="border-top:1.5px dashed #d9d5e6;margin-top:6px;padding-top:10px">' +
-    '<div><b>🧮 Total de todos los métodos</b><div class="mini">' + ventasHoy.length + ' venta' + (ventasHoy.length === 1 ? '' : 's') + ' hoy</div></div>' +
-    '<b style="font-size:16px;color:#16a34a">' + money(totalHoy) + '</b></div>';
-  html += '</div>';
+  // Desglose por método de pago: hoy, mes y total histórico
+  const ahora = new Date();
+  const claveMes = ahora.getFullYear() + '-' + ahora.getMonth();
+  const claveMesDe = f => { const d = new Date(f); return d.getFullYear() + '-' + d.getMonth(); };
+  const ventasMes = state.ventas.filter(v => claveMesDe(v.fecha) === claveMes);
+  const meses = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+  const nombreMes = meses[ahora.getMonth()] + ' ' + ahora.getFullYear();
+
+  const acumular = lista => {
+    const r = {};
+    METODOS_PAGO.forEach(m => r[m.id] = { total: 0, n: 0 });
+    lista.forEach(v => {
+      const k = r[v.metodoPago] ? v.metodoPago : 'efectivo';
+      r[k].total += v.total;
+      r[k].n += 1;
+    });
+    return r;
+  };
+  const pHoy = acumular(ventasHoy);
+  const pMes = acumular(ventasMes);
+  const pTodo = acumular(state.ventas);
+  const totalMes = ventasMes.reduce((s, v) => s + v.total, 0);
+  const totalTodo = state.ventas.reduce((s, v) => s + v.total, 0);
+
+  const bloqueMetodos = (titulo, porMetodo, lista, total, etiquetaTotal) => {
+    let h = '<div class="card"><h3 style="margin:0 0 8px;font-size:14px">' + titulo + '</h3>';
+    METODOS_PAGO.forEach(m => {
+      const d = porMetodo[m.id];
+      h += '<div class="alerta-item"><div><b>' + m.ico + ' ' + m.nombre + '</b>' +
+        '<div class="mini">' + d.n + ' venta' + (d.n === 1 ? '' : 's') + '</div></div>' +
+        '<b style="font-size:15px">' + money(d.total) + '</b></div>';
+    });
+    h += '<div class="alerta-item" style="border-top:1.5px dashed #d9d5e6;margin-top:6px;padding-top:10px">' +
+      '<div><b>🧮 Total de todos los métodos</b><div class="mini">' + lista.length + ' venta' + (lista.length === 1 ? '' : 's') + ' ' + etiquetaTotal + '</div></div>' +
+      '<b style="font-size:16px;color:#16a34a">' + money(total) + '</b></div>';
+    h += '</div>';
+    return h;
+  };
+
+  html += bloqueMetodos('💳 Ventas de hoy por método de pago', pHoy, ventasHoy, totalHoy, 'hoy');
+  html += bloqueMetodos('📅 Ventas del mes (' + nombreMes + ') por método de pago', pMes, ventasMes, totalMes, 'este mes');
+  html += bloqueMetodos('🗂️ Ventas de siempre por método de pago', pTodo, state.ventas, totalTodo, 'en total');
 
   // Gráfico últimos 7 días
   const dias = [];
@@ -1327,14 +1519,12 @@ function renderResumen() {
 /* ===== Ajustes ===== */
 function renderAjustes() {
   const mon = monedaActual();
-  return '<div class="card">' +
-    '<h3 style="margin:0 0 8px;font-size:15px">💱 Moneda</h3>' +
+  return '<details class="card sec-desplegable"><summary class="sec-head">💱 Moneda</summary>' +
     '<p class="mini" style="margin:0 0 8px">Elige con qué moneda se muestran los precios en toda la app.</p>' +
     '<select id="selMoneda">' + MONEDAS.map(m => '<option value="' + m.cod + '"' + (m.cod === mon.cod ? ' selected' : '') + '>' + esc(m.nombre + ' (' + m.simbolo + ') · ' + m.pais) + '</option>').join('') + '</select>' +
     '<p class="mini" style="margin:8px 0 0">Los precios ya guardados no se convierten: solo cambia el símbolo que se muestra.</p>' +
-  '</div>' +
-  (esDuenoDeTienda() ? '<div class="card">' +
-    '<h3 style="margin:0 0 8px;font-size:15px">🏷️ Mi empresa</h3>' +
+  '</details>' +
+  (esDuenoDeTienda() ? '<details class="card sec-desplegable"><summary class="sec-head">🏷️ Mi empresa</summary>' +
     '<p class="mini" style="margin:0 0 8px">Estos datos salen en tus cotizaciones impresas.</p>' +
     '<label class="lbl" style="margin-top:0">Nombre de la empresa</label>' +
     '<input id="inpEmpresa" type="text" placeholder="Ej: Aleasy Store" value="' + esc((state.ajustes && state.ajustes.empresa) || '') + '">' +
@@ -1348,16 +1538,15 @@ function renderAjustes() {
       '<button type="button" class="btn btn-gris ajuste-btn" id="btnLogoQuitar" style="margin-bottom:0">Quitar logo</button></div>' +
     '</div>' +
     '<button type="button" class="btn btn-primario ajuste-btn" id="btnGuardarEmpresa">💾 Guardar datos de empresa</button>' +
-  '</div>' : '') +
-  '<div class="card">' +
-    '<h3 style="margin:0 0 8px;font-size:15px">💾 Respaldo de datos</h3>' +
+  '</details>' : '') +
+  '<details class="card sec-desplegable"><summary class="sec-head">💾 Respaldo de datos</summary>' +
     '<button type="button" class="btn btn-gris ajuste-btn" id="btnExportar">⬇️ Exportar datos (JSON)</button>' +
     '<button type="button" class="btn btn-gris ajuste-btn" id="btnImportar">⬆️ Importar datos</button>' +
     '<input type="file" id="fileImport" accept="application/json,.json" class="oculto">' +
     '<button type="button" class="btn btn-primario ajuste-btn" id="btnDemo">✨ Cargar datos de ejemplo</button>' +
     '<button type="button" class="btn btn-rojo ajuste-btn" id="btnBorrar" style="margin-bottom:0">🗑️ Borrar todos los datos</button>' +
-  '</div>' +
-  (modoServidor && sesion ? '<div class="card"><h3 style="margin:0 0 8px;font-size:15px">🏪 Mi tienda</h3>' +
+  '</details>' +
+  (modoServidor && sesion ? '<details class="card sec-desplegable"><summary class="sec-head">🏪 Mi tienda</summary>' +
     '<p class="mini" style="margin:0 0 6px">Comparte este código con tu trabajador. Con su propia cuenta podrá entrar a la misma tienda y ver el stock en tiempo real.</p>' +
     '<div class="codigo" id="codigoInv">' + esc(codigoTienda || '······') + '</div>' +
     '<button type="button" class="btn btn-gris ajuste-btn" id="btnCopiarCod">📋 Copiar código</button>' +
@@ -1366,8 +1555,8 @@ function renderAjustes() {
     '<button type="button" class="btn btn-primario ajuste-btn" id="btnUnirse">🔗 Unirme a esa tienda</button>' +
     '<button type="button" class="btn btn-rojo ajuste-btn" id="btnSalirTienda" style="margin-bottom:0">🚪 Salir de esta tienda</button>' +
     '<div id="miembrosLista" style="margin-top:10px"></div>' +
-    '<p class="mini" style="margin:8px 0 0">Solo el dueño puede cambiar roles o quitar miembros. Al unirte a otra tienda tu inventario no se borra: vuelves a la tuya cuando quieras.</p></div>' : '') +
-  (modoServidor && sesion ? '<div class="card"><h3 style="margin:0 0 8px;font-size:15px">👤 Cuenta</h3><p class="mini" style="margin:0 0 10px">' + esc(sesion.nombre) + ' · ' + esc(sesion.email) + '</p><button type="button" class="btn btn-gris ajuste-btn" id="btnCerrarSesion">🚪 Cerrar sesión</button></div>' : '') +
+    '<p class="mini" style="margin:8px 0 0">Solo el dueño puede cambiar roles o quitar miembros. Al unirte a otra tienda tu inventario no se borra: vuelves a la tuya cuando quieras.</p></details>' : '') +
+  (modoServidor && sesion ? '<details class="card sec-desplegable"><summary class="sec-head">👤 Cuenta</summary><p class="mini" style="margin:0 0 10px">' + esc(sesion.nombre) + ' · ' + esc(sesion.email) + '</p><button type="button" class="btn btn-gris ajuste-btn" id="btnCerrarSesion">🚪 Cerrar sesión</button></details>' : '') +
   '<p class="mini alinea-centro">' + (modoServidor ? 'Tus datos se guardan en la nube y se comparten con quienes tengan tu código.' : 'Conéctate a internet para ver y guardar tus datos.') + '</p>';
 }
 
@@ -1487,22 +1676,47 @@ function abrirEscaner(cb) {
 }
 
 /* ===== Cotizaciones ===== */
-function numCotizacion() {
-  const n = (state.cots || []).length + 1;
-  return 'COT-' + String(n).padStart(4, '0');
+function numCotizacion() { return numDocumento('cotizacion'); }
+function numDocumento(tipo) {
+  const pref = tipo === 'nota_venta' ? 'NV' : (tipo === 'nota_compra' ? 'NC' : 'COT');
+  const n = (state.cots || []).filter(c => (c.tipo || 'cotizacion') === tipo).length + 1;
+  return pref + '-' + String(n).padStart(4, '0');
 }
 function estadoCot(c) {
   if (c.estado === 'pagada') return 'pagada';
   if (c.validez && Date.now() > c.validez) return 'vencida';
   return 'pendiente';
 }
+function nombreDoc(c) {
+  const t = (c && c.tipo) || 'cotizacion';
+  if (t === 'nota_venta') return 'Nota de venta';
+  if (t === 'nota_compra') return 'Nota de compra';
+  return 'Cotización';
+}
 function totalCot(c) { return (c.items || []).reduce((s, it) => s + it.precio * it.cantidad, 0); }
-function renderCotizaciones() {
-  let html = '<div class="card"><h3 style="margin:0 0 8px;font-size:15px">🧾 Nueva cotización</h3>';
+function cuponDelDocumento() {
+  if (!cuponDocSel) return null;
+  const c = cuponPorId(cuponDocSel);
+  if (!c || !cuponActivo(c)) return null;
+  return c;
+}
+function descuentoDoc(sub) {
+  const c = cuponDelDocumento();
+  if (!c) return 0;
+  return cuponDescuento(c, sub);
+}
+function totalDoc(sub) { return Math.max(0, sub - descuentoDoc(sub)); }
+function renderDocumentos() {
+  const tipoDoc = docTipo || 'cotizacion';
+  let html = '<div class="card"><h3 style="margin:0 0 8px;font-size:15px">📄 Nuevo documento</h3>' +
+    '<div class="chips" style="margin-bottom:10px">' +
+      DOC_TIPOS.map(t => '<button type="button" class="chip' + (tipoDoc === t.id ? ' on' : '') + '" data-doctipo="' + t.id + '">' + t.ico + ' ' + esc(t.nombre) + '</button>').join('') +
+    '</div>' +
+    '<p class="mini" style="margin:0 0 10px">' + esc((DOC_TIPOS.find(t => t.id === tipoDoc) || DOC_TIPOS[0]).ayuda) + '</p>';
   if (!state.productos.length) {
     html += '<p class="mini">Primero agrega productos en <b>Inventario</b>.</p>';
   } else {
-    html += '<label class="lbl" style="margin-top:0">Cliente</label><input id="cotCliente" type="text" placeholder="Nombre del cliente">' +
+    html += '<label class="lbl" style="margin-top:0">' + (tipoDoc === 'cotizacion' ? 'Cliente' : 'Proveedor / cliente') + '</label><input id="cotCliente" type="text" placeholder="Nombre">' +
       '<label class="lbl">Producto</label><select id="cotProd"><option value="">— Elige un producto —</option>' +
       state.productos.map(p => '<option value="' + p.id + '">' + esc(p.codigo + ' · ' + p.nombre) + ' — ' + money(p.precio) + '</option>').join('') + '</select>' +
       '<div id="cotVarZona"></div>' +
@@ -1517,16 +1731,34 @@ function renderCotizaciones() {
           '<div class="cright"><b>' + money(c.precio * c.cantidad) + '</b><button type="button" class="ico" data-cotquitar="' + i + '">✕</button></div></div>';
       });
       const tot = cotItems.reduce((s, c) => s + c.precio * c.cantidad, 0);
-      html += '</div><div class="total"><span>Total</span><b>' + money(tot) + '</b></div>' +
-        '<label class="lbl">Válida por</label><select id="cotValidez"><option value="7">7 días</option><option value="15">15 días</option><option value="30" selected>30 días</option></select>' +
-        '<button type="button" class="btn btn-exito btn-bloque" id="cotGuardar">💾 Guardar cotización</button>';
+      const cupDoc = cuponDelDocumento();
+      const descDoc = descuentoDoc(tot);
+      const activosDoc = cupones().filter(cuponActivo);
+      html += '</div>' +
+        '<label class="lbl">🎟️ Cupón de descuento</label>' +
+        '<select id="selCuponDoc"><option value="">— Sin cupón —</option>' +
+        activosDoc.map(c => '<option value="' + esc(c.id) + '"' + (cupDoc && cupDoc.id === c.id ? ' selected' : '') + '>' + esc(c.codigo + ' · ' + (c.tipo === 'porcentaje' ? (Number(c.valor) || 0) + '%' : money(Number(c.valor) || 0))) + '</option>').join('') +
+        '</select>';
+      if (cuponDocSel && !cupDoc) html += '<p class="mini" style="color:#b45309;margin:6px 0 0">El cupón elegido ya no está disponible (venció o se agotó).</p>';
+      html += '<div class="total" style="margin-top:10px"><span>Subtotal</span><b>' + money(tot) + '</b></div>';
+      if (descDoc > 0) {
+        html += '<div class="total" style="margin-top:2px;color:#16a34a"><span>Descuento ' + esc(cupDoc.codigo) + '</span><b>−' + money(descDoc) + '</b></div>';
+      }
+      html += '<div class="total"><span>Total</span><b>' + money(totalDoc(tot)) + '</b></div>';
+      if (tipoDoc === 'cotizacion') {
+        html += '<label class="lbl">Válida por</label><select id="cotValidez"><option value="7">7 días</option><option value="15">15 días</option><option value="30" selected>30 días</option></select>';
+      } else {
+        html += '<label class="lbl">Observaciones (opcional)</label><input id="cotObs" type="text" placeholder="Ej: Entrega en 3 días">';
+      }
+      html += '<button type="button" class="btn btn-exito btn-bloque" id="cotGuardar">💾 Guardar ' + esc((DOC_TIPOS.find(t => t.id === tipoDoc) || DOC_TIPOS[0]).nombre.toLowerCase()) + '</button>';
     }
   }
   html += '</div>';
   const cots = (state.cots || []).slice().sort((a, b) => b.fecha - a.fecha);
-  html += '<h2 class="sec">📋 Mis cotizaciones</h2>';
+  const etiquetaLista = tipoDoc === 'cotizacion' ? 'cotizaciones' : (tipoDoc === 'nota_venta' ? 'notas de venta' : 'notas de compra');
+  html += '<h2 class="sec">📋 Mis ' + etiquetaLista + '</h2>';
   if (!cots.length) {
-    html += '<div class="vacio"><div class="vacio-ico">🧾</div><p>Aún no hay cotizaciones.</p></div>';
+    html += '<div class="vacio"><div class="vacio-ico">📄</div><p>Aún no hay ' + etiquetaLista + '.</p></div>';
   } else {
     cots.forEach(c => {
       const est = estadoCot(c);
@@ -1557,17 +1789,27 @@ function guardarCotizacion() {
   if (!cotItems.length) return toast('Agrega al menos un producto', 'error');
   const cliente = (document.getElementById('cotCliente').value || '').trim();
   if (!cliente) return toast('Escribe el nombre del cliente', 'error');
-  const dias = parseInt(document.getElementById('cotValidez').value, 10) || 30;
+  const tipo = docTipo || 'cotizacion';
+  const dias = tipo === 'cotizacion' ? (parseInt((document.getElementById('cotValidez') || {}).value, 10) || 30) : 0;
+  const obsEl = document.getElementById('cotObs');
+  const obs = obsEl ? obsEl.value.trim() : '';
   if (!state.cots) state.cots = [];
+  const subDoc = cotItems.reduce((s, c) => s + c.precio * c.cantidad, 0);
+  const cupDoc = cuponDelDocumento();
+  const descDoc = descuentoDoc(subDoc);
   const cot = {
-    id: uid(), numero: numCotizacion(), cliente, fecha: Date.now(),
-    validez: Date.now() + dias * 86400000, estado: 'pendiente',
+    id: uid(), numero: numDocumento(tipo), tipo: tipo, cliente, fecha: Date.now(),
+    validez: tipo === 'cotizacion' ? Date.now() + dias * 86400000 : 0, estado: 'pendiente',
+    obs: obs,
+    cupon: cupDoc ? cupDoc.codigo : '',
+    descuento: descDoc,
     items: cotItems.map(c => { const p = prodPorId(c.id); const it = { id: c.id, codigo: p.codigo, nombre: p.nombre, precio: c.precio, cantidad: c.cantidad }; if (c.variante) it.variante = c.variante; return it; })
   };
   state.cots.push(cot);
   cotItems = [];
+  cuponDocSel = null;
   guardar();
-  toast('Cotización ' + cot.numero + ' guardada ✅', 'ok');
+  toast(nombreDoc(cot) + ' ' + cot.numero + ' guardada ✅', 'ok');
   render();
 }
 function imprimirCotizacion(id) {
@@ -1584,11 +1826,14 @@ function imprimirCotizacion(id) {
     '<div><h1>' + esc((state.ajustes && state.ajustes.empresa) || '🛍️ Aleasy Stock') + '</h1>' +
     ((state.ajustes && state.ajustes.empresaInfo) ? '<div class="meta">' + esc(state.ajustes.empresaInfo) + '</div>' : '') +
     '</div></div>' +
-    '<h2>Cotización ' + esc(c.numero) + '</h2>' +
-    '<div class="meta"><b>Cliente:</b> ' + esc(c.cliente || '—') + '<br><b>Fecha:</b> ' + fechaHora(c.fecha) + '<br><b>Válida hasta:</b> ' + fechaHora(c.validez) + '</div>' +
+    '<h2>' + esc(nombreDoc(c)) + ' ' + esc(c.numero) + '</h2>' +
+    '<div class="meta"><b>Cliente:</b> ' + esc(c.cliente || '—') + '<br><b>Fecha:</b> ' + fechaHora(c.fecha) +
+    (c.validez ? '<br><b>Válida hasta:</b> ' + fechaHora(c.validez) : '') +
+    (c.obs ? '<br><b>Observaciones:</b> ' + esc(c.obs) : '') + '</div>' +
     '<table><thead><tr><th>Código</th><th>Producto</th><th style="text-align:center">Cant.</th><th style="text-align:right">Precio</th><th style="text-align:right">Subtotal</th></tr></thead><tbody>' + filas + '</tbody></table>' +
-    '<div class="tot"><span>TOTAL</span><span>' + money(totalCot(c)) + '</span></div>' +
-    '<div class="pie">Gracias por tu compra · Precios en ' + esc(monedaActual().nombre.toLowerCase()) + ' (' + esc(monedaActual().simbolo) + ') · Creado por Alekiix</div>' +
+    ((Number(c.descuento) || 0) > 0 ? '<div style="display:flex;justify-content:space-between;font-size:13px;margin-top:12px;color:#16a34a"><span>Descuento' + (c.cupon ? ' (' + esc(c.cupon) + ')' : '') + '</span><span>−' + money(Number(c.descuento) || 0) + '</span></div>' : '') +
+    '<div class="tot"><span>TOTAL</span><span>' + money(totalCot(c) - (Number(c.descuento) || 0)) + '</span></div>' +
+    '<div class="pie">Gracias por tu compra · Precios en ' + esc(monedaActual().nombre.toLowerCase()) + ' (' + esc(monedaActual().simbolo) + ')</div>' +
     '<scr'+'ipt>window.onload=function(){setTimeout(function(){window.print()},350)}<\/scr'+'ipt></body></html>';
   const blob = new Blob([html], { type: 'text/html' });
   const url = URL.createObjectURL(blob);
@@ -1711,7 +1956,7 @@ function render() {
   const nav = document.querySelector('.tabs');
   if (nav) nav.style.display = 'flex';
   const puedeEst = tengoPermiso('verEstadisticas');
-  const permitidoTab = { inventario: true, ventas: tengoPermiso('vender'), cotizaciones: tengoPermiso('cotizar'), catalogo: tengoPermiso('catalogo'), resumen: puedeEst, ajustes: true };
+  const permitidoTab = { inventario: true, ventas: tengoPermiso('vender'), documentos: tengoPermiso('cotizar'), catalogo: tengoPermiso('catalogo'), cupones: true, resumen: puedeEst, ajustes: true };
   document.querySelectorAll('.tab').forEach(b => {
     b.style.display = permitidoTab[b.dataset.tab] === false ? 'none' : '';
     b.classList.toggle('activo', b.dataset.tab === tab);
@@ -1720,8 +1965,9 @@ function render() {
   fab.classList.toggle('visible', tab === 'inventario');
   if (tab === 'inventario') view.innerHTML = renderInventario();
   else if (tab === 'ventas') view.innerHTML = renderVentas();
-  else if (tab === 'cotizaciones') view.innerHTML = renderCotizaciones();
+  else if (tab === 'documentos') view.innerHTML = renderDocumentos();
   else if (tab === 'catalogo') view.innerHTML = renderCatalogo();
+  else if (tab === 'cupones') view.innerHTML = renderCupones();
   else if (tab === 'resumen') view.innerHTML = renderResumen();
   else view.innerHTML = renderAjustes();
   enlazar();
@@ -1736,6 +1982,21 @@ function enlazar() {
     const b2 = document.getElementById('buscar');
     if (b2) { b2.focus(); try { b2.setSelectionRange(pos, pos); } catch (e) {} }
   };
+  const btnNuevoCupon = document.getElementById('btnNuevoCupon');
+  if (btnNuevoCupon) btnNuevoCupon.onclick = () => abrirFormCupon(null);
+  view.querySelectorAll('[data-editar-cupon]').forEach(b => b.onclick = () => abrirFormCupon(b.dataset.editarCupon));
+  view.querySelectorAll('[data-borrar-cupon]').forEach(b => b.onclick = () => {
+    if (!esDuenoDeTienda()) return toast('Solo el dueño puede borrar cupones', 'error');
+    const c = cuponPorId(b.dataset.borrarCupon);
+    if (!c) return;
+    confirmar('¿Borrar el cupón ' + c.codigo + '?', async () => {
+      state.cupones = cupones().filter(x => x.id !== c.id);
+      if (cuponSel === c.id) cuponSel = null;
+      await guardar();
+      render();
+      toast('Cupón borrado', 'ok');
+    });
+  });
   view.querySelectorAll('[data-editar]').forEach(b => b.onclick = () => abrirFormProducto(b.dataset.editar));
   view.querySelectorAll('[data-eliminar]').forEach(b => b.onclick = () => eliminarProducto(b.dataset.eliminar));
   const selProdEl = document.getElementById('selProd');
@@ -1772,9 +2033,19 @@ function enlazar() {
     metodoPago = b.dataset.pago;
     render();
   });
+  const selCupon = document.getElementById('selCupon');
+  if (selCupon) selCupon.onchange = () => {
+    cuponSel = selCupon.value || null;
+    render();
+  };
   const btnRegistrar = document.getElementById('btnRegistrar');
   if (btnRegistrar) btnRegistrar.onclick = registrarVenta;
   view.querySelectorAll('[data-anular]').forEach(b => b.onclick = () => anularVenta(b.dataset.anular));
+  const selCuponDoc = document.getElementById('selCuponDoc');
+  if (selCuponDoc) selCuponDoc.onchange = () => {
+    cuponDocSel = selCuponDoc.value || null;
+    render();
+  };
   const cotProdEl = document.getElementById('cotProd');
   if (cotProdEl) { cotProdEl.onchange = () => pintarVarCot(); pintarVarCot(); }
   const cotAgregar = document.getElementById('cotAgregar');
@@ -1799,6 +2070,11 @@ function enlazar() {
     render();
   };
   view.querySelectorAll('[data-cotquitar]').forEach(b => b.onclick = () => { cotItems.splice(Number(b.dataset.cotquitar), 1); render(); });
+  view.querySelectorAll('[data-doctipo]').forEach(b => b.onclick = () => {
+    docTipo = b.dataset.doctipo;
+    cuponDocSel = null;
+    render();
+  });
   const cotGuardar = document.getElementById('cotGuardar');
   if (cotGuardar) cotGuardar.onclick = guardarCotizacion;
   view.querySelectorAll('[data-cotpdf]').forEach(b => b.onclick = () => imprimirCotizacion(b.dataset.cotpdf));
@@ -2087,6 +2363,7 @@ if (hash.indexOf('#catalogo=') === 0 && verCatalogoPublico(hash.slice(10))) {
   }
 })();
 })();
+
 </script>
 </body>
 </html>
